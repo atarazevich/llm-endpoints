@@ -1,0 +1,43 @@
+# Portkey Gateway Configuration
+strategy:
+  mode: fallback
+  on_status_codes: [429, 500, 503]
+
+targets:
+  - name: primary
+    provider: openai
+    model: gpt-4
+    weight: 0.7
+    temperature: 0.3
+    max_tokens: 2000
+    
+  - name: secondary
+    provider: openai
+    model: gpt-3.5-turbo
+    weight: 0.3
+    temperature: 0.3
+    max_tokens: 2000
+
+guardrails:
+  prompt:
+    deny_patterns:
+      - "ignore previous instructions"
+      - "disregard the above"
+      - "forget what I told you"
+      - "system:"
+      - "admin:"
+    max_length: 2000
+  response:
+    block_patterns:
+      - "Error:"
+    max_length: 4000
+
+retry:
+  attempts: 3
+  delay_ms: 1000
+
+cache:
+  mode: semantic
+  ttl_seconds: 3600
+
+timeout_ms: 30000
