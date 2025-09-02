@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: llm-scoring-api
+    runtime: python
+    region: oregon # Choose your preferred region
+    plan: standard # or 'free' for testing
+    
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      
+      # These need to be added in Render dashboard
+      # - key: PORTKEY_API_KEY
+      #   sync: false
+      # - key: LANGFUSE_PUBLIC_KEY
+      #   sync: false
+      # - key: LANGFUSE_SECRET_KEY
+      #   sync: false
+      # - key: OPENAI_API_KEY
+      #   sync: false
+      
+      # Optional configuration overrides
+      - key: MAX_CONCURRENT_LLM_CALLS
+        value: "50" # Start conservative in production
+      - key: DEFAULT_MODEL
+        value: "gpt-4o-mini"
+      - key: TEMPERATURE
+        value: "0.2"
+      - key: PROMPT_LABEL
+        value: "production"
+    
+    healthCheckPath: /health
+    
+    autoDeploy: false # Set to true if you want auto-deploy from GitHub
