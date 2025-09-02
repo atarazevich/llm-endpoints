@@ -8,22 +8,41 @@ FastAPI-based LLM service for job scoring and other generation tasks with centra
 
 ## Commands
 
+### Environment Setup (using uv)
+```bash
+# Create virtual environment
+uv venv
+
+# Install dependencies
+uv pip install -r requirements.txt
+
+# Add new dependency
+uv pip install <package>
+# Then update requirements.txt manually
+```
+
 ### Running the Service
 ```bash
 # Development server with auto-reload
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
 # Production server
-python main.py
+uv run python main.py
+
+# Or simply
+uv run uvicorn main:app --reload
 ```
 
-### Dependency Management
+### Testing
 ```bash
-# Install dependencies
-pip install -r requirements.txt
+# Run endpoint tests
+uv run python tests/test_endpoint.py
 
-# Add new dependency
-pip install <package> && pip freeze | grep <package> >> requirements.txt
+# Test health check
+curl http://localhost:8000/health
+
+# View API documentation
+# Navigate to: http://localhost:8000/docs
 ```
 
 ## Architecture
@@ -101,8 +120,26 @@ Required keys:
 - `PORTKEY_API_KEY`: Portkey gateway authentication
 - `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`: Langfuse integration
 - `LANGFUSE_HOST`: Langfuse API endpoint (default: cloud instance)
+- `OPENAI_API_KEY`: Required if using OpenAI through Portkey (set in environment or Portkey config)
 
 Settings are loaded via Pydantic Settings in `config/setting.py` with sensible defaults.
+
+### Portkey Setup
+Portkey acts as a gateway and needs:
+1. Valid Portkey API key
+2. Provider configuration (currently set to OpenAI)
+3. Provider's API key (e.g., OPENAI_API_KEY in environment)
+
+## Testing
+
+The `tests/` directory contains endpoint tests:
+- `test_endpoint.py`: Tests the `/score-jobs` endpoint with sample data
+
+Tests verify:
+- Endpoint availability and response codes
+- Response structure validation
+- Score range validation (1.0 to 10.0 in 0.1 increments)
+- Required fields in responses
 
 ## Important Implementation Details
 
@@ -110,3 +147,24 @@ Settings are loaded via Pydantic Settings in `config/setting.py` with sensible d
 - **Score Precision**: Vibe scores use 0.1 increments (1.0 to 10.0)
 - **Trace IDs**: All LLM calls generate trace IDs for debugging in Langfuse dashboard
 - **JSON Schema Validation**: LLM responses use structured output with JSON schema enforcement
+- **System Prompt**: Uses Langfuse prompt ID `score_jobs` (configurable in settings)
+  - Falls back to built-in prompt if Langfuse prompt not found
+  - Label can be configured via `prompt_label` setting (default: "latest")
+- **User Prompt Format**: Uses XML tags structure:
+  ```xml
+  <job_to_score>
+  {job_json}
+  </job_to_score>
+  
+  <scoring_prompt>
+  {user_provided_criteria}
+  </scoring_prompt>
+  
+  <positive_examples>
+  {line_separated_examples}
+  </positive_examples>
+  
+  <negative_examples>
+  {line_separated_examples}
+  </negative_examples>
+  ```

@@ -2,7 +2,7 @@ from typing import List, Dict, Any
 from models.request import ScoringRequest
 from models.response import JobScore, ScoringResponse
 from services.llm_service import LLMService
-from config.settings import settings
+from config.setting import settings
 import asyncio
 import json
 
@@ -19,29 +19,37 @@ class ScoringService:
     ) -> str:
         """Build the user prompt for scoring a single job"""
         
-        prompt_parts = [
-            f"## Job to Score\n{json.dumps(job, indent=2)}\n",
-            f"## Scoring Criteria\n{scoring_prompt}\n"
-        ]
+        # Format job as JSON string
+        job_json = json.dumps(job, indent=2)
         
+        # Format positive examples
+        positive_examples_str = ""
         if positive_examples:
-            prompt_parts.append(
-                f"## Positive Examples (Good Matches)\n" + 
-                "\n".join(f"- {ex}" for ex in positive_examples) + "\n"
-            )
+            positive_examples_str = "\n".join(positive_examples)
         
+        # Format negative examples  
+        negative_examples_str = ""
         if negative_examples:
-            prompt_parts.append(
-                f"## Negative Examples (Poor Matches)\n" + 
-                "\n".join(f"- {ex}" for ex in negative_examples) + "\n"
-            )
+            negative_examples_str = "\n".join(negative_examples)
         
-        prompt_parts.append(
-            "Based on the criteria and examples provided, score this job's vibe match from 1-10 "
-            "(with 0.1 precision) and provide clear reasoning for your score."
-        )
+        # Build prompt with XML tags
+        prompt = f"""<job_to_score>
+{job_json}
+</job_to_score>
+
+<scoring_prompt>
+{scoring_prompt}
+</scoring_prompt>
+
+<positive_examples>
+{positive_examples_str}
+</positive_examples>
+
+<negative_examples>
+{negative_examples_str}
+</negative_examples>"""
         
-        return "\n".join(prompt_parts)
+        return prompt
     
     async def score_single_job(
         self,
@@ -75,11 +83,12 @@ class ScoringService:
         
         # Get system prompt from Langfuse
         system_prompt = self.llm_service.get_system_prompt(
-            settings.scoring_system_prompt_id
+            settings.scoring_system_prompt_id,
+            label=settings.prompt_label
         )
         
-        # Score all jobs concurrently (with some limit)
-        semaphore = asyncio.Semaphore(5)  # Limit concurrent calls
+        # Score all jobs concurrently (with configurable limit)
+        semaphore = asyncio.Semaphore(settings.max_concurrent_llm_calls)
         
         async def score_with_limit(job):
             async with semaphore:

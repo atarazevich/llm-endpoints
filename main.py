@@ -47,7 +47,7 @@ async def score_jobs(request: ScoringRequest):
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
-    return {"status": "healthy"}
+    return {"status": "healthy", "service": "llm-api"}
 
 if __name__ == "__main__":
     import uvicorn

@@ -59,3 +59,8 @@ docker-compose.override.yml
 tmp/
 temp/
 *.tmp
+
+/agents
+/performance_tests
+/tests
+*.md
