@@ -26,7 +26,7 @@ services:
       - key: MAX_CONCURRENT_LLM_CALLS
         value: "50" # Start conservative in production
       - key: DEFAULT_MODEL
-        value: "gpt-4o-mini"
+        value: "gpt-4.1-mini"
       - key: TEMPERATURE
         value: "0.2"
       - key: PROMPT_LABEL

@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     langfuse_host: str = "https://cloud.langfuse.com"
     
     # LLM Config
-    default_model: str = "gpt-4o-mini"  # Supports structured outputs and is cost-effective
+    default_model: str = "gpt-4.1-mini"  # Latest mini model with structured outputs
     max_retries: int = 3
     temperature: float = 0.2
     
